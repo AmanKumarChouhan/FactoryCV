@@ -1,0 +1,65 @@
+################################################################################
+# FactoryCV — Primary GIE (Person Detection) Configuration
+#
+# This config drives the primary detector (nvinfer) whose job is to locate
+# people in each frame.  The downstream secondary classifier then determines
+# whether each person is wearing PPE and a hair mask.
+#
+# MODEL NOTES:
+#   • For production, use NVIDIA TAO PeopleNet or a custom-trained YOLO model.
+#     PeopleNet ONNX: https://catalog.ngc.nvidia.com/orgs/nvidia/teams/tao/models/peoplenet
+#   • Replace the placeholder paths below with the actual model artifacts:
+#       - onnx-file            → path to the .onnx model
+#       - model-engine-file    → path to the TensorRT .engine (auto-generated on first run)
+#       - labelfile-path       → path to labels.txt (one label per line)
+#       - int8-calib-file      → only needed when network-mode=1 (INT8)
+#
+#   • The model MUST output at least one class: "Person" (class_id=0).
+#     Additional classes (vehicle, etc.) are ignored by the pipeline probe.
+#
+################################################################################
+
+[property]
+gpu-id=0
+
+# ---------- Model paths (PLACEHOLDERS — update before running) ----------
+# Example for PeopleNet:
+#   onnx-file=/opt/nvidia/deepstream/deepstream/samples/models/tao_pretrained_models/peoplenet/resnet34_peoplenet_int8.onnx
+#   model-engine-file=/opt/nvidia/deepstream/deepstream/samples/models/tao_pretrained_models/peoplenet/resnet34_peoplenet_int8.onnx_b4_gpu0_int8.engine
+#   labelfile-path=/opt/nvidia/deepstream/deepstream/samples/models/tao_pretrained_models/peoplenet/labels.txt
+#   int8-calib-file=/opt/nvidia/deepstream/deepstream/samples/models/tao_pretrained_models/peoplenet/resnet34_peoplenet_int8.txt
+onnx-file=models/pgie/model.onnx
+model-engine-file=models/pgie/model.onnx_b4_gpu0_fp16.engine
+labelfile-path=models/pgie/labels.txt
+# int8-calib-file=models/pgie/cal_trt.bin
+
+# ---------- Inference settings ----------
+net-scale-factor=0.00392156862745098
+batch-size=4
+process-mode=1
+model-color-format=0
+
+## Network precision: 0=FP32, 1=INT8, 2=FP16
+network-mode=2
+
+# Number of classes the model outputs (Person, Vehicle, etc.)
+# Adjust to match your trained model.
+num-detected-classes=1
+
+# Inference interval: 0 = run on every frame, N = skip N frames between inferences
+interval=0
+
+# Unique GIE ID — primary detector is always 1
+gie-unique-id=1
+
+# Clustering mode: 0=Group Rectangles, 1=DBSCAN, 2=NMS, 3=Hybrid
+cluster-mode=2
+
+[class-attrs-all]
+pre-cluster-threshold=0.4
+topk=20
+nms-iou-threshold=0.5
+
+# -- Per-class overrides (optional) --
+# [class-attrs-0]   # Person
+# pre-cluster-threshold=0.3

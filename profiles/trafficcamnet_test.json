@@ -1,0 +1,16 @@
+{
+  "loop_sample": true,
+  "title": "TrafficCamNet Sample",
+  "pgie_config": "../config/pgie_trafficcamnet.txt",
+  "sgie_config": null,
+  "tracker_config": "../config/tracker_config.txt",
+  "class_ids": {"vehicle": 0, "two_wheeler": 1, "person": 2, "road_sign": 3},
+  "cameras": [
+    {
+      "id": 0,
+      "name": "Traffic Sample",
+      "uri": "file:///opt/nvidia/deepstream/deepstream/samples/streams/sample_720p.mp4",
+      "checklists": {"safety_security": {}}
+    }
+  ]
+}

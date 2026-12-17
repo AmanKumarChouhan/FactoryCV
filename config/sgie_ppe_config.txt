@@ -1,0 +1,22 @@
+# Secondary GIE Configuration for PPE & Hair Mask Classification
+[property]
+gpu-id=0
+net-scale-factor=0.0039215697906911373
+model-color-format=0
+custom-network-config=
+model-file=
+model-engine-file=model_b1_gpu0_fp16.engine
+labelfile-path=labels_ppe.txt
+batch-size=16
+process-mode=2
+network-mode=1
+num-detected-classes=4
+interval=0
+gie-unique-id=2
+operate-on-gie-id=1
+operate-on-class-ids=0
+is-classifier=1
+classifier-threshold=0.51
+output-tensor-meta=0
+scaling-filter=0
+scaling-compute-hw=0

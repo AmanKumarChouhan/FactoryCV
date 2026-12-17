@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FactoryCV Security Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+/* ===== CSS Reset & Variables ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-primary:#0d1117;
+  --bg-secondary:#161b22;
+  --bg-card:#1c2333;
+  --bg-card-hover:#222d3f;
+  --bg-input:#0d1117;
+  --accent:#58a6ff;
+  --accent-dim:#1f6feb;
+  --danger:#f85149;
+  --danger-dim:#da3633;
+  --success:#3fb950;
+  --success-dim:#238636;
+  --warning:#d29922;
+  --text-primary:#e6edf3;
+  --text-secondary:#8b949e;
+  --text-muted:#484f58;
+  --border:#30363d;
+  --sidebar-w:240px;
+  --navbar-h:56px;
+  --radius:8px;
+  --font-sans:'Inter',system-ui,-apple-system,sans-serif;
+  --font-mono:'JetBrains Mono','Cascadia Code','Fira Code',monospace;
+  --transition:0.2s ease;
+}
+html{font-size:14px;scroll-behavior:smooth}
+body{
+  font-family:var(--font-sans);
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  overflow:hidden;
+  height:100vh;
+}
+a{color:var(--accent);text-decoration:none}
+button{cursor:pointer;font-family:inherit}
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+
+/* ===== Navbar ===== */
+.navbar{
+  position:fixed;top:0;left:0;right:0;height:var(--navbar-h);
+  background:var(--bg-secondary);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;z-index:100;
+}
+.navbar-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem}
+.navbar-brand .logo-icon{
+  width:32px;height:32px;background:var(--accent-dim);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:18px;
+}
+.navbar-right{display:flex;align-items:center;gap:16px}
+.navbar-time{
+  font-family:var(--font-mono);font-size:.85rem;
+  color:var(--text-secondary);
+  background:var(--bg-primary);
+  padding:4px 12px;border-radius:4px;
+  border:1px solid var(--border);
+}
+.status-badge{
+  display:flex;align-items:center;gap:6px;
+  font-size:.8rem;color:var(--success);
+  background:rgba(63,185,80,.1);
+  padding:4px 10px;border-radius:12px;
+}
+.status-badge .dot{
+  width:8px;height:8px;border-radius:50%;background:var(--success);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ===== Sidebar ===== */
+.sidebar{
+  position:fixed;top:var(--navbar-h);left:0;bottom:0;
+  width:var(--sidebar-w);background:var(--bg-secondary);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  padding:12px 0;z-index:90;
+  overflow-y:auto;
+}
+.sidebar-section{padding:8px 16px;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-top:8px}
+.sidebar-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px;margin:1px 8px;border-radius:6px;
+  color:var(--text-secondary);font-size:.9rem;font-weight:500;
+  transition:background var(--transition),color var(--transition);
+  cursor:pointer;position:relative;
+}
+.sidebar-item:hover{background:var(--bg-card);color:var(--text-primary)}
+.sidebar-item.active{background:var(--accent-dim);color:#fff}
+.sidebar-item .material-icons-round{font-size:20px}
+.sidebar-item .badge{
+  position:absolute;right:12px;
+  background:var(--danger);color:#fff;
+  font-size:.65rem;font-weight:700;
+  padding:2px 6px;border-radius:8px;
+  min-width:18px;text-align:center;
+}
+
+/* ===== Main Content ===== */
+.main{
+  margin-left:var(--sidebar-w);margin-top:var(--navbar-h);
+  height:calc(100vh - var(--navbar-h));
+  overflow-y:auto;padding:24px;
+}
+.section{display:none}
+.section.active{display:block}
+
+/* ===== Cards & Stat Cards ===== */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;display:flex;align-items:center;gap:16px;
+  transition:border-color var(--transition);
+}
+.stat-card:hover{border-color:var(--accent-dim)}
+.stat-icon{
+  width:48px;height:48px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;flex-shrink:0;
+}
+.stat-icon.blue{background:rgba(88,166,255,.15);color:var(--accent)}
+.stat-icon.red{background:rgba(248,81,73,.15);color:var(--danger)}
+.stat-icon.green{background:rgba(63,185,80,.15);color:var(--success)}
+.stat-icon.yellow{background:rgba(210,153,34,.15);color:var(--warning)}
+.stat-value{font-size:1.75rem;font-weight:700;line-height:1}
+.stat-label{font-size:.8rem;color:var(--text-secondary);margin-top:4px}
+
+.card{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;margin-bottom:16px;
+}
+.card-title{font-size:1rem;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+
+/* ===== Camera Grid ===== */
+.camera-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;margin-bottom:20px}
+.camera-card{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;transition:border-color var(--transition);
+}
+.camera-card:hover{border-color:var(--accent-dim)}
+.camera-feed{
+  height:200px;background:#0a0e14;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:var(--text-muted);position:relative;
+  border-bottom:1px solid var(--border);
+}
+.camera-feed .feed-icon{font-size:48px;margin-bottom:8px;opacity:.3}
+.camera-feed .feed-text{font-size:.75rem;opacity:.5}
+.camera-feed .scan-line{
+  position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  animation:scan 3s linear infinite;
+}
+@keyframes scan{0%{top:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+.camera-info{padding:14px;display:flex;justify-content:space-between;align-items:center}
+.camera-name{font-weight:600;font-size:.9rem}
+.camera-status{display:flex;align-items:center;gap:6px;font-size:.75rem}
+.camera-status .dot{width:8px;height:8px;border-radius:50%}
+.camera-status .dot.online{background:var(--success)}
+.camera-status .dot.offline{background:var(--danger)}
+.camera-meta{padding:0 14px 14px;display:flex;gap:8px;flex-wrap:wrap}
+.camera-meta-tag{
+  font-size:.7rem;padding:3px 8px;border-radius:4px;
+  background:var(--bg-primary);color:var(--text-secondary);
+  border:1px solid var(--border);
+}
+
+/* ===== Tables ===== */
+.table-wrapper{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+thead{background:var(--bg-secondary)}
+th{
+  padding:10px 14px;text-align:left;font-weight:600;
+  color:var(--text-secondary);font-size:.75rem;
+  text-transform:uppercase;letter-spacing:.05em;
+  border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+td{padding:10px 14px;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:.8rem}
+tr:last-child td{border-bottom:none}
+tbody tr{transition:background var(--transition)}
+tbody tr:hover{background:var(--bg-card-hover)}
+tr.violation{background:rgba(248,81,73,.06)}
+tr.violation:hover{background:rgba(248,81,73,.12)}
+tr.compliant{background:rgba(63,185,80,.04)}
+tr.compliant:hover{background:rgba(63,185,80,.08)}
+.badge-pill{
+  display:inline-block;padding:2px 8px;border-radius:10px;
+  font-size:.7rem;font-weight:600;
+}
+.badge-danger{background:rgba(248,81,73,.15);color:var(--danger)}
+.badge-success{background:rgba(63,185,80,.15);color:var(--success)}
+.badge-warning{background:rgba(210,153,34,.15);color:var(--warning)}
+.badge-info{background:rgba(88,166,255,.15);color:var(--accent)}
+
+/* ===== Filters bar ===== */
+.filters{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.filter-group{display:flex;flex-direction:column;gap:4px}
+.filter-group label{font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+select,input[type="text"],input[type="date"],input[type="datetime-local"]{
+  background:var(--bg-input);color:var(--text-primary);
+  border:1px solid var(--border);border-radius:6px;
+  padding:8px 12px;font-size:.85rem;font-family:var(--font-sans);
+  transition:border-color var(--transition);
+  outline:none;
+}
+select:focus,input:focus,textarea:focus{border-color:var(--accent)}
+select{cursor:pointer}
+
+/* ===== Alert Cards ===== */
+.alert-list{display:flex;flex-direction:column;gap:12px}
+.alert-card{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;display:flex;gap:14px;align-items:flex-start;
+  transition:border-color var(--transition);
+}
+.alert-card.unread{border-left:3px solid var(--danger)}
+.alert-card.acknowledged{border-left:3px solid var(--success);opacity:.7}
+.alert-card .alert-icon{
+  width:40px;height:40px;border-radius:8px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(248,81,73,.15);color:var(--danger);font-size:20px;
+}
+.alert-card.acknowledged .alert-icon{background:rgba(63,185,80,.15);color:var(--success)}
+.alert-body{flex:1;min-width:0}
+.alert-body .alert-title{font-weight:600;font-size:.9rem;margin-bottom:4px}
+.alert-body .alert-desc{font-size:.8rem;color:var(--text-secondary);margin-bottom:6px}
+.alert-body .alert-meta{font-size:.7rem;color:var(--text-muted);font-family:var(--font-mono)}
+.alert-actions{flex-shrink:0}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 14px;border-radius:6px;font-size:.8rem;font-weight:500;
+  border:1px solid var(--border);background:var(--bg-secondary);
+  color:var(--text-primary);transition:all var(--transition);
+}
+.btn:hover{background:var(--bg-card-hover);border-color:var(--text-muted)}
+.btn-primary{background:var(--accent-dim);border-color:var(--accent-dim);color:#fff}
+.btn-primary:hover{background:var(--accent);border-color:var(--accent)}
+.btn-danger{background:var(--danger-dim);border-color:var(--danger-dim);color:#fff}
+.btn-danger:hover{background:var(--danger);border-color:var(--danger)}
+.btn-success{background:var(--success-dim);border-color:var(--success-dim);color:#fff}
+.btn-sm{padding:4px 10px;font-size:.75rem}
+
+/* ===== Alert Ticker ===== */
+.alert-ticker{
+  background:var(--bg-secondary);border:1px solid var(--border);
+  border-radius:var(--radius);padding:10px 16px;
+  margin-top:16px;overflow:hidden;position:relative;
+}
+.alert-ticker-title{
+  font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--text-muted);margin-bottom:8px;display:flex;align-items:center;gap:6px;
+}
+.alert-ticker-title .dot{width:6px;height:6px;border-radius:50%;background:var(--danger);animation:pulse 1.5s infinite}
+.ticker-items{display:flex;flex-direction:column;gap:6px;max-height:120px;overflow-y:auto}
+.ticker-item{
+  font-size:.8rem;color:var(--text-secondary);
+  display:flex;align-items:center;gap:8px;
+  padding:4px 0;border-bottom:1px solid var(--border);
+}
+.ticker-item:last-child{border-bottom:none}
+.ticker-item .ticker-time{font-family:var(--font-mono);font-size:.7rem;color:var(--text-muted);flex-shrink:0}
+.ticker-item .ticker-type{
+  font-size:.65rem;padding:2px 6px;border-radius:4px;flex-shrink:0;
+  background:rgba(248,81,73,.15);color:var(--danger);font-weight:600;
+}
+
+/* ===== Charts ===== */
+.chart-container{position:relative;width:100%;margin-top:12px}
+.chart-container canvas{width:100%!important;border-radius:var(--radius)}
+
+/* ===== NLQ ===== */
+.nlq-input-group{display:flex;gap:10px;margin-bottom:16px}
+.nlq-input-group textarea{
+  flex:1;resize:vertical;min-height:60px;
+  background:var(--bg-input);color:var(--text-primary);
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px;font-size:.95rem;font-family:var(--font-sans);
+  outline:none;transition:border-color var(--transition);
+}
+.nlq-input-group textarea:focus{border-color:var(--accent)}
+.nlq-suggestions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.nlq-chip{
+  padding:6px 14px;border-radius:16px;font-size:.8rem;
+  background:var(--bg-secondary);border:1px solid var(--border);
+  color:var(--text-secondary);cursor:pointer;
+  transition:all var(--transition);
+}
+.nlq-chip:hover{background:var(--accent-dim);color:#fff;border-color:var(--accent-dim)}
+.nlq-result{margin-top:16px}
+.nlq-summary{
+  font-size:.9rem;color:var(--text-secondary);margin-bottom:12px;
+  padding:12px;background:var(--bg-secondary);border-radius:var(--radius);
+  border-left:3px solid var(--accent);
+}
+
+/* ===== Sound Toggle ===== */
+.sound-toggle{
+  display:flex;align-items:center;gap:8px;
+  margin-bottom:16px;
+}
+.toggle-switch{
+  width:40px;height:22px;border-radius:11px;
+  background:var(--border);position:relative;cursor:pointer;
+  transition:background var(--transition);
+}
+.toggle-switch.active{background:var(--accent-dim)}
+.toggle-switch .toggle-dot{
+  width:16px;height:16px;border-radius:50%;
+  background:#fff;position:absolute;top:3px;left:3px;
+  transition:transform var(--transition);
+}
+.toggle-switch.active .toggle-dot{transform:translateX(18px)}
+
+/* ===== Loading & Empty States ===== */
+.loading{text-align:center;padding:40px;color:var(--text-muted)}
+.loading .spinner{
+  width:32px;height:32px;border:3px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin .8s linear infinite;
+  margin:0 auto 12px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:40px;color:var(--text-muted)}
+.empty-state .material-icons-round{font-size:48px;margin-bottom:12px;opacity:.3}
+
+/* ===== Section Headers ===== */
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:20px;flex-wrap:wrap;gap:12px;
+}
+.section-header h2{font-size:1.25rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.section-header h2 .material-icons-round{font-size:24px;color:var(--accent)}
+
+/* ===== Responsive ===== */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main{margin-left:0}
+  .camera-grid{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Navbar ===== -->
+<nav class="navbar">
+  <div class="navbar-brand">
+    <div class="logo-icon"><span class="material-icons-round">security</span></div>
+    <span id="dashboardTitle">FactoryCV Security Dashboard</span>
+  </div>
+  <div class="navbar-right">
+    <div class="status-badge"><span class="dot"></span> System Online</div>
+    <div class="navbar-time" id="navTime">--:--:--</div>
+  </div>
+</nav>
+
+<!-- ===== Sidebar ===== -->
+<aside class="sidebar">
+  <div class="sidebar-section">Monitoring</div>
+  <div class="sidebar-item active" data-section="liveview">
+    <span class="material-icons-round">videocam</span> Live View
+  </div>
+  <div class="sidebar-item" data-section="detections">
+    <span class="material-icons-round">person_search</span> Detections
+  </div>
+  <div class="sidebar-item" data-section="alerts">
+    <span class="material-icons-round">notification_important</span> Alerts
+    <span class="badge" id="alertBadge" style="display:none">0</span>
+  </div>
+  <div class="sidebar-section">Tracking</div>
+  <div class="sidebar-item" data-section="personlog">
+    <span class="material-icons-round">badge</span> Person Log
+  </div>
+  <div class="sidebar-section">Insights</div>
+  <div class="sidebar-item" data-section="analytics">
+    <span class="material-icons-round">analytics</span> Analytics
+  </div>
+  <div class="sidebar-item" data-section="query">
+    <span class="material-icons-round">smart_toy</span> Query
+  </div>
+</aside>
+
+<!-- ===== Main Content ===== -->
+<main class="main">
+
+  <!-- ======= Live View ======= -->
+  <div class="section active" id="sec-liveview">
+    <div class="section-header">
+      <h2><span class="material-icons-round">videocam</span> Live Camera View</h2>
+      <div class="status-badge"><span class="dot"></span> Streaming</div>
+    </div>
+    <div class="camera-grid" id="cameraGrid">
+      <!-- Populated by JS -->
+    </div>
+    <div class="alert-ticker">
+      <div class="alert-ticker-title"><span class="dot"></span> Real-time Alert Feed</div>
+      <div class="ticker-items" id="tickerItems">
+        <div class="empty-state" style="padding:12px"><span style="font-size:.8rem">Waiting for alerts...</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= Detections ======= -->
+  <div class="section" id="sec-detections">
+    <div class="section-header">
+      <h2><span class="material-icons-round">person_search</span> Detection Log</h2>
+      <button class="btn btn-sm" onclick="fetchDetections()"><span class="material-icons-round" style="font-size:16px">refresh</span> Refresh</button>
+    </div>
+    <div class="filters">
+      <div class="filter-group">
+        <label>Camera</label>
+        <select id="filterCamera"><option value="">All Cameras</option></select>
+      </div>
+      <div class="filter-group">
+        <label>Status</label>
+        <select id="filterStatus">
+          <option value="">All</option>
+          <option value="violation">Violation</option>
+          <option value="compliant">Compliant</option>
+          <option value="alert">Alert</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Start</label>
+        <input type="datetime-local" id="filterStart">
+      </div>
+      <div class="filter-group">
+        <label>End</label>
+        <input type="datetime-local" id="filterEnd">
+      </div>
+      <div class="filter-group" style="align-self:flex-end">
+        <button class="btn btn-primary btn-sm" onclick="fetchDetections()">Apply</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th><th>Camera</th><th>Person ID</th><th>Detection Type</th>
+            <th>PPE</th><th>Hair/Mask</th><th>Confidence</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="detectionsBody">
+          <tr><td colspan="8" class="loading"><div class="spinner"></div>Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ======= Alerts ======= -->
+  <div class="section" id="sec-alerts">
+    <div class="section-header">
+      <h2><span class="material-icons-round">notification_important</span> Alerts</h2>
+      <div class="sound-toggle">
+        <span style="font-size:.8rem;color:var(--text-secondary)">Sound</span>
+        <div class="toggle-switch" id="soundToggle" onclick="toggleSound()">
+          <div class="toggle-dot"></div>
+        </div>
+        <span class="material-icons-round" id="soundIcon" style="font-size:18px;color:var(--text-muted)">volume_off</span>
+      </div>
+    </div>
+    <div class="alert-list" id="alertList">
+      <div class="loading"><div class="spinner"></div>Loading alerts...</div>
+    </div>
+  </div>
+
+  <!-- ======= Person Log ======= -->
+  <div class="section" id="sec-personlog">
+    <div class="section-header">
+      <h2><span class="material-icons-round">badge</span> Person Log</h2>
+    </div>
+    <div class="filters">
+      <div class="filter-group">
+        <label>Person ID</label>
+        <input type="text" id="filterPersonId" placeholder="Search by ID...">
+      </div>
+      <div class="filter-group" style="align-self:flex-end">
+        <button class="btn btn-primary btn-sm" onclick="fetchPersonLog()">Search</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr><th>Person ID</th><th>Camera</th><th>Entry Time</th><th>Exit Time</th><th>Duration</th><th>Violations</th></tr>
+        </thead>
+        <tbody id="personLogBody">
+          <tr><td colspan="6" class="loading"><div class="spinner"></div>Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ======= Analytics ======= -->
+  <div class="section" id="sec-analytics">
+    <div class="section-header">
+      <h2><span class="material-icons-round">analytics</span> Analytics Overview</h2>
+    </div>
+    <div class="stat-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-icon blue"><span class="material-icons-round">visibility</span></div>
+        <div><div class="stat-value" id="statDetections">—</div><div class="stat-label">Total Detections</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red"><span class="material-icons-round">warning</span></div>
+        <div><div class="stat-value" id="statViolations">—</div><div class="stat-label">Total Violations</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><span class="material-icons-round">verified_user</span></div>
+        <div><div class="stat-value" id="statCompliance">—</div><div class="stat-label">Compliance Rate</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon yellow"><span class="material-icons-round">videocam</span></div>
+        <div><div class="stat-value" id="statCameras">—</div><div class="stat-label">Active Cameras</div></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card">
+        <div class="card-title"><span class="material-icons-round" style="font-size:18px;color:var(--accent)">bar_chart</span> Violations by Camera</div>
+        <div class="chart-container"><canvas id="chartCamera" height="260"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="material-icons-round" style="font-size:18px;color:var(--accent)">timeline</span> Hourly Violations (Today)</div>
+        <div class="chart-container"><canvas id="chartHourly" height="260"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= NLQ ======= -->
+  <div class="section" id="sec-query">
+    <div class="section-header">
+      <h2><span class="material-icons-round">smart_toy</span> Natural Language Query</h2>
+    </div>
+    <div class="card">
+      <div class="nlq-input-group">
+        <textarea id="nlqInput" placeholder="Ask a question like: How many people were without PPE between 8pm and 10pm?"></textarea>
+        <button class="btn btn-primary" onclick="submitQuery()" id="nlqSubmitBtn" style="align-self:flex-end;height:42px">
+          <span class="material-icons-round" style="font-size:18px">send</span> Ask
+        </button>
+      </div>
+      <div class="nlq-suggestions">
+        <div class="nlq-chip" onclick="fillQuery(this)">How many people entered today?</div>
+        <div class="nlq-chip" onclick="fillQuery(this)">Show violations from Camera 1 in the last hour</div>
+        <div class="nlq-chip" onclick="fillQuery(this)">Who was without PPE between 8pm and 10pm?</div>
+        <div class="nlq-chip" onclick="fillQuery(this)">What is the compliance rate today?</div>
+        <div class="nlq-chip" onclick="fillQuery(this)">List all persons currently inside the factory</div>
+        <div class="nlq-chip" onclick="fillQuery(this)">Which camera has the most violations?</div>
+      </div>
+      <div class="nlq-result" id="nlqResult" style="display:none"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+/* ===================================================================
+   FactoryCV Dashboard — Client-side JavaScript
+   =================================================================== */
+
+// ---- State ----
+let soundEnabled = false;
+let unreadAlerts = 0;
+let sseSource = null;
+
+// ---- Clock ----
+function updateClock() {
+  const now = new Date();
+  document.getElementById('navTime').textContent = now.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ---- Tab Switching ----
+document.querySelectorAll('.sidebar-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    item.classList.add('active');
+    const sec = document.getElementById('sec-' + item.dataset.section);
+    if (sec) sec.classList.add('active');
+    // Trigger data load for the section
+    const sectionLoaders = {
+      detections: fetchDetections,
+      alerts: fetchAlerts,
+      personlog: fetchPersonLog,
+      analytics: fetchAnalytics,
+      liveview: fetchCameras,
+    };
+    if (sectionLoaders[item.dataset.section]) sectionLoaders[item.dataset.section]();
+  });
+});
+
+// ---- API Helpers ----
+async function apiFetch(url, options) {
+  try {
+    const resp = await fetch(url, options);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return await resp.json();
+  } catch (e) {
+    console.error('API Error:', url, e);
+    return null;
+  }
+}
+
+// ---- Cameras / Live View ----
+const defaultCameras = [
+  {id:'cam_01', name:'Entrance Gate', location:'Building A — North', status:'online'},
+  {id:'cam_02', name:'Assembly Line 1', location:'Production Floor', status:'online'},
+  {id:'cam_03', name:'Warehouse East', location:'Storage Area', status:'online'},
+  {id:'cam_04', name:'Loading Dock', location:'Building B — South', status:'online'},
+  {id:'cam_05', name:'Control Room', location:'Building A — 2F', status:'offline'},
+  {id:'cam_06', name:'Parking Lot', location:'External', status:'online'},
+];
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+}
+
+function renderCameras(cameras) {
+  const grid = document.getElementById('cameraGrid');
+  grid.innerHTML = cameras.map((cam, idx) => `
+    <div class="camera-card">
+      <div class="camera-feed" style="position:relative;overflow:hidden;background:#05070a;height:200px">
+        ${cam.live ? `<img id="cameraPreview_${idx}" src="/api/video_feed/${Number(cam.id)}"
+          alt="${escapeHTML(cam.name)} live preview" style="width:100%;height:100%;display:block">` :
+          `<canvas id="cctvCanvas_${idx}" width="380" height="200" style="width:100%;height:100%;display:block"></canvas>
+          <div class="scan-line"></div>`}
+        <canvas id="cameraZones_${idx}" width="380" height="200" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+      </div>
+      <div class="camera-info">
+        <div>
+          <div class="camera-name">${escapeHTML(cam.name || cam.id)}</div>
+          <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px">${escapeHTML(cam.location || 'Surveillance Zone')}</div>
+        </div>
+        <div class="camera-status">
+          <span class="dot ${cam.live ? 'online' : 'offline'}"></span>
+          ${cam.live ? 'Live' : 'Offline · Demo'}
+        </div>
+      </div>
+      <div class="camera-meta">
+        <span class="camera-meta-tag">${escapeHTML(cam.id)}</span>
+        ${(cam.checklists || []).map(name => `<span class="camera-meta-tag">${escapeHTML(name)}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  // Keep the existing Canvas preview available for offline cameras.
+  cameras.forEach((cam, idx) => {
+    const preview = document.getElementById(`cameraPreview_${idx}`);
+    if (preview) {
+      preview.onerror = () => {
+        const canvas = document.createElement('canvas');
+        canvas.id = `cctvCanvas_${idx}`;
+        canvas.width = 380;
+        canvas.height = 200;
+        canvas.style.cssText = 'width:100%;height:100%;display:block';
+        preview.replaceWith(canvas);
+        canvas.closest('.camera-card').querySelector('.camera-status').textContent = 'Offline · Demo';
+        initCCTVFeed(canvas.id, cam.name || String(cam.id), idx);
+        cameraSignature = null;
+      };
+    } else {
+      initCCTVFeed(`cctvCanvas_${idx}`, cam.name || String(cam.id), idx);
+    }
+    const overlay = document.getElementById(`cameraZones_${idx}`);
+    const ctx = overlay.getContext('2d');
+    for (const zone of cam.zones || []) {
+      ctx.beginPath();
+      zone.polygon.forEach(([x, y], vertex) => {
+        if (vertex === 0) ctx.moveTo(x * overlay.width, y * overlay.height);
+        else ctx.lineTo(x * overlay.width, y * overlay.height);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = '#58a6ff';
+      ctx.stroke();
+      ctx.fillStyle = '#e6edf3';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(zone.name, zone.polygon[0][0] * overlay.width + 4,
+        zone.polygon[0][1] * overlay.height + 12);
+    }
+  });
+}
+
+// ---- CCTV Live Feed Video Simulator with Real-Time Bounding Boxes ----
+function initCCTVFeed(canvasId, camName, camIndex) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+
+  // Generate 2-3 workers moving in the camera view
+  const workers = [
+    {
+      x: 30 + (camIndex * 40) % 180,
+      y: 75,
+      w: 42,
+      h: 90,
+      vx: (0.4 + (camIndex * 0.15) % 0.5) * (camIndex % 2 === 0 ? 1 : -1),
+      id: 101 + (camIndex * 3) % 25,
+      hasPPE: camIndex % 3 !== 1,
+      hasMask: camIndex % 2 === 0,
+      confidence: 0.94 + Math.random() * 0.05
+    },
+    {
+      x: 180 + (camIndex * 50) % 140,
+      y: 85,
+      w: 38,
+      h: 82,
+      vx: (-0.35 - (camIndex * 0.1) % 0.4),
+      id: 108 + (camIndex * 2) % 20,
+      hasPPE: camIndex % 2 === 0,
+      hasMask: camIndex % 4 !== 2,
+      confidence: 0.91 + Math.random() * 0.07
+    }
+  ];
+
+  function draw() {
+    if (!canvas.isConnected) return;
+    // Clear & draw factory room perspective background
+    ctx.fillStyle = '#080c14';
+    ctx.fillRect(0, 0, W, H);
+
+    // Floor perspective grid
+    ctx.strokeStyle = '#121c2e';
+    ctx.lineWidth = 1;
+    for (let x = -50; x < W + 100; x += 35) {
+      ctx.beginPath();
+      ctx.moveTo(x, 110);
+      ctx.lineTo(x + (x - W / 2) * 0.8, H);
+      ctx.stroke();
+    }
+    // Horizon line
+    ctx.beginPath();
+    ctx.moveTo(0, 110);
+    ctx.lineTo(W, 110);
+    ctx.stroke();
+
+    // Machine/station outlines
+    ctx.fillStyle = '#0d1624';
+    ctx.fillRect(20, 50, 60, 60);
+    ctx.fillRect(W - 85, 45, 65, 65);
+    ctx.strokeStyle = '#182840';
+    ctx.strokeRect(20, 50, 60, 60);
+    ctx.strokeRect(W - 85, 45, 65, 65);
+
+    // Draw workers with bounding boxes
+    workers.forEach(w => {
+      w.x += w.vx;
+      if (w.x < 15 || w.x > W - w.w - 15) {
+        w.vx *= -1;
+      }
+
+      const isViolation = !w.hasPPE || !w.hasMask;
+      const boxColor = isViolation ? '#e94560' : '#00b894';
+      const bgColor = isViolation ? 'rgba(233,69,96,0.12)' : 'rgba(0,184,148,0.1)';
+
+      // Silhouette figure
+      ctx.fillStyle = isViolation ? '#4a2530' : '#1e3835';
+      ctx.beginPath();
+      // Head
+      ctx.arc(w.x + w.w / 2, w.y + 12, 9, 0, Math.PI * 2);
+      ctx.fill();
+      // Body
+      ctx.fillRect(w.x + 8, w.y + 22, w.w - 16, w.h - 22);
+
+      // Bounding Box
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+
+      ctx.strokeStyle = boxColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(w.x, w.y, w.w, w.h);
+
+      // Corner brackets
+      const cl = 6;
+      ctx.strokeStyle = '#fff';
+      ctx.beginPath();
+      ctx.moveTo(w.x, w.y + cl); ctx.lineTo(w.x, w.y); ctx.lineTo(w.x + cl, w.y);
+      ctx.moveTo(w.x + w.w - cl, w.y); ctx.lineTo(w.x + w.w, w.y); ctx.lineTo(w.x + w.w, w.y + cl);
+      ctx.moveTo(w.x, w.y + w.h - cl); ctx.lineTo(w.x, w.y + w.h); ctx.lineTo(w.x + cl, w.y + w.h);
+      ctx.moveTo(w.x + w.w - cl, w.y + w.h); ctx.lineTo(w.x + w.w, w.y + w.h); ctx.lineTo(w.x + w.w, w.y + w.h - cl);
+      ctx.stroke();
+
+      // Detection Tag Label above head
+      ctx.fillStyle = isViolation ? '#e94560' : '#00b894';
+      const tagText = isViolation
+        ? `#! Person #${w.id} [VIOLATION]`
+        : `✓ Person #${w.id} [OK]`;
+      ctx.fillRect(w.x, w.y - 18, Math.max(w.w + 15, 80), 16);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText(tagText, w.x + 3, w.y - 6);
+
+      // Sub-label (PPE / Mask detail)
+      ctx.fillStyle = isViolation ? '#ff8597' : '#55efc4';
+      ctx.font = '7px monospace';
+      const ppeText = `PPE:${w.hasPPE ? '✓' : '✗'} Mask:${w.hasMask ? '✓' : '✗'}`;
+      ctx.fillText(ppeText, w.x + 2, w.y + w.h + 10);
+    });
+
+    // Top-left: Camera Name + Live REC blinker
+    const now = new Date();
+    const isBlink = Math.floor(now.getMilliseconds() / 500) === 0;
+    if (isBlink) {
+      ctx.fillStyle = '#ff4757';
+      ctx.beginPath();
+      ctx.arc(15, 16, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(`DEMO  ${camName.toUpperCase()}`, 25, 20);
+
+    // Top-right: Precise Timestamp
+    const tsStr = now.toISOString().replace('T', ' ').substring(0, 19);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '9px monospace';
+    ctx.fillText(tsStr, W - 140, 20);
+
+    // Bottom telemetry bar
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, H - 18, W, 18);
+    ctx.fillStyle = '#00e5ff';
+    ctx.font = '8px monospace';
+    ctx.fillText('SIMULATED PREVIEW', 10, H - 6);
+
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+}
+
+let cameraSignature = null;
+let chipSignature = null;
+
+async function fetchCameras() {
+  const profile = await apiFetch('/api/profile');
+  if (profile?.title) {
+    document.title = profile.title;
+    document.getElementById('dashboardTitle').textContent = profile.title;
+  }
+  if (profile?.nlq_suggestions && JSON.stringify(profile.nlq_suggestions) !== chipSignature) {
+    const chips = document.querySelector('.nlq-suggestions');
+    chips.replaceChildren(...profile.nlq_suggestions.map(question => {
+      const chip = document.createElement('div');
+      chip.className = 'nlq-chip';
+      chip.textContent = question;
+      chip.addEventListener('click', () => fillQuery(chip));
+      return chip;
+    }));
+    chipSignature = JSON.stringify(profile.nlq_suggestions);
+  }
+
+  let cameras = profile?.cameras;
+  const filterById = Boolean(cameras?.length);
+  if (filterById) {
+    const names = new Map(profile.checklists.map(checklist => [checklist.id, checklist.name]));
+    cameras = cameras.map(cam => ({
+      ...cam, checklists: cam.checklist_ids.map(id => names.get(id)),
+    }));
+  } else {
+    const rows = await apiFetch('/api/camera_stats');
+    cameras = (rows || []).map(row => ({
+      id: row.camera_id, name: row.camera_name || String(row.camera_id),
+    }));
+  }
+
+  const signature = JSON.stringify(cameras);
+  if (signature !== cameraSignature) {
+    const filter = document.getElementById('filterCamera');
+    const selected = filter.value;
+    filter.length = 1;
+    cameras.forEach(cam => filter.add(new Option(cam.name, filterById ? cam.id : cam.name)));
+    filter.value = [...filter.options].some(option => option.value === selected) ? selected : '';
+    renderCameras(cameras.length ? cameras : defaultCameras);
+    cameraSignature = signature;
+  }
+}
+fetchCameras();
+setInterval(fetchCameras, 3000);
+
+// ---- Detections ----
+function fmtTime(ts) {
+  if (!ts) return '—';
+  try {
+    const d = new Date(ts);
+    if (isNaN(d)) return ts;
+    return d.toLocaleString('en-GB', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  } catch { return ts; }
+}
+
+function equipmentStatus(detection, key) {
+  const metadata = JSON.parse(detection.metadata_json || '{}');
+  if (metadata?.checklist_event && !(key in metadata)) return '—';
+  return detection[key] == null ? '—' : (detection[key] ? '✅' : '❌');
+}
+
+async function fetchDetections() {
+  const params = new URLSearchParams();
+  const cam = document.getElementById('filterCamera').value;
+  const status = document.getElementById('filterStatus').value;
+  const start = document.getElementById('filterStart').value;
+  const end = document.getElementById('filterEnd').value;
+  if (cam) params.set('camera_id', cam);
+  if (status) params.set('status', status);
+  if (start) params.set('start_time', start);
+  if (end) params.set('end_time', end.length === 16 ? end + ':59.999999' : end);
+  params.set('limit', '200');
+
+  const data = await apiFetch('/api/detections?' + params.toString());
+  const tbody = document.getElementById('detectionsBody');
+  if (!data || !data.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-state"><span class="material-icons-round">search_off</span><br>No detections found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(d => {
+    const s = (d.status || '').toLowerCase();
+    const cls = s.includes('violation') || s === 'non_compliant' || s === 'alert' ? 'violation' : (s === 'compliant' ? 'compliant' : '');
+    const badge = s.includes('violation') || s === 'non_compliant' || s === 'alert'
+      ? '<span class="badge-pill badge-danger">Violation</span>'
+      : '<span class="badge-pill badge-success">Compliant</span>';
+    return `<tr class="${cls}">
+      <td>${fmtTime(d.timestamp || d.time)}</td>
+      <td>${escapeHTML(d.camera_name ?? d.camera_id ?? '—')}</td>
+      <td>${d.person_id || d.track_id || '—'}</td>
+      <td>${d.detection_type || d.type || '—'}</td>
+      <td>${equipmentStatus(d, 'ppe_detected')}</td>
+      <td>${equipmentStatus(d, 'hair_mask_detected')}</td>
+      <td>${d.confidence !== undefined ? (d.confidence * 100).toFixed(1) + '%' : '—'}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ---- Alerts ----
+async function fetchAlerts() {
+  const data = await apiFetch('/api/alerts');
+  const list = document.getElementById('alertList');
+  if (!data || !data.length) {
+    list.innerHTML = '<div class="empty-state"><span class="material-icons-round">notifications_none</span><br>No alerts</div>';
+    return;
+  }
+  list.innerHTML = data.map(a => {
+    const acked = a.acknowledged || a.status === 'acknowledged';
+    return `<div class="alert-card ${acked ? 'acknowledged' : 'unread'}">
+      <div class="alert-icon"><span class="material-icons-round">${acked ? 'check_circle' : 'warning'}</span></div>
+      <div class="alert-body">
+        <div class="alert-title">${escapeHTML(a.type || a.alert_type || 'Alert')}</div>
+        <div class="alert-desc">${escapeHTML(a.description || a.message || '—')}</div>
+        <div class="alert-meta">${escapeHTML(a.camera_name ?? a.camera_id ?? '')} · ${fmtTime(a.timestamp || a.created_at)}</div>
+      </div>
+      <div class="alert-actions">
+        ${!acked ? `<button class="btn btn-success btn-sm" onclick="ackAlert('${a.id || a.alert_id}', this)"><span class="material-icons-round" style="font-size:14px">check</span> Ack</button>` : '<span class="badge-pill badge-success">Acknowledged</span>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function ackAlert(id, btn) {
+  btn.disabled = true;
+  btn.textContent = '...';
+  await apiFetch(`/api/alerts/${id}/acknowledge`, {method:'POST'});
+  fetchAlerts();
+}
+
+// ---- Person Log ----
+function formatDuration(person) {
+  const end = person.is_inside ? Date.now() : Date.parse(person.exit_time || person.last_seen);
+  const seconds = Math.floor((end - Date.parse(person.entry_time || person.first_seen)) / 1000);
+  if (!Number.isFinite(seconds) || seconds < 0) return '—';
+  return `${Math.floor(seconds / 3600)}h ${Math.floor(seconds / 60) % 60}m ${seconds % 60}s`;
+}
+async function fetchPersonLog() {
+  const pid = document.getElementById('filterPersonId').value;
+  const params = new URLSearchParams({limit: '200'});
+  if (pid) params.set('person_id', pid);
+  const data = await apiFetch('/api/person_log?' + params.toString());
+  const tbody = document.getElementById('personLogBody');
+  if (!data || !data.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><span class="material-icons-round">person_off</span><br>No records found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(p => `<tr>
+    <td>${p.person_id || p.track_id || '—'}</td>
+    <td>${escapeHTML(p.camera_name ?? p.camera_id ?? '—')}</td>
+    <td>${fmtTime(p.entry_time || p.first_seen)}</td>
+    <td>${fmtTime(p.exit_time)}</td>
+    <td>${formatDuration(p)}</td>
+    <td>${p.total_violations !== undefined ? `<span class="badge-pill ${p.total_violations > 0 ? 'badge-danger' : 'badge-success'}">${p.total_violations}</span>` : '—'}</td>
+  </tr>`).join('');
+}
+
+// ---- Analytics ----
+async function fetchAnalytics() {
+  // Stats cards
+  const stats = await apiFetch('/api/stats');
+  if (stats) {
+    const det = stats.total_detections_today ?? stats.total_detections ?? 0;
+    const vio = stats.total_violations ?? 0;
+    const rate = stats.compliance_rate == null ? '—' : stats.compliance_rate.toFixed(1) + '%';
+    document.getElementById('statDetections').textContent = det;
+    document.getElementById('statViolations').textContent = vio;
+    document.getElementById('statCompliance').textContent = rate;
+    document.getElementById('statCameras').textContent = stats.active_cameras ?? '—';
+  }
+
+  // Camera chart
+  const camStats = await apiFetch('/api/camera_stats');
+  if (camStats && camStats.length) {
+    drawBarChart('chartCamera', camStats.map(c => c.camera_name ?? c.camera_id ?? '?'), camStats.map(c => c.violations || 0), 'var(--danger)');
+  } else {
+    drawBarChart('chartCamera', ['Cam 1','Cam 2','Cam 3','Cam 4'], [0,0,0,0], 'var(--danger)');
+  }
+
+  // Hourly chart (simulate from detections if no dedicated API)
+  const detections = await apiFetch('/api/detections?limit=5000');
+  const hourly = new Array(24).fill(0);
+  if (detections && detections.length) {
+    detections.forEach(d => {
+      const ts = d.timestamp || d.time;
+      if (!ts) return;
+      const s = (d.status || '').toLowerCase();
+      if (s.includes('violation') || s === 'non_compliant' || s === 'alert') {
+        try { hourly[new Date(ts).getHours()]++; } catch {}
+      }
+    });
+  }
+  drawBarChart('chartHourly', Array.from({length:24}, (_,i) => `${String(i).padStart(2,'0')}:00`), hourly, 'var(--accent)');
+}
+
+// ---- Simple Bar Chart (Canvas) ----
+function drawBarChart(canvasId, labels, values, color) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = (canvas.height || 260) * dpr;
+  ctx.scale(dpr, dpr);
+  const W = rect.width;
+  const H = canvas.height / dpr;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 50, padR = 20, padT = 20, padB = 50;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
+  const maxVal = Math.max(...values, 1);
+  const barCount = labels.length;
+  const barW = Math.min(chartW / barCount * 0.6, 40);
+  const gap = (chartW - barW * barCount) / (barCount + 1);
+
+  // Resolve CSS variable color
+  const resolvedColor = getComputedStyle(document.documentElement).getPropertyValue(color.replace('var(','').replace(')','').trim()) || color;
+
+  // Grid lines
+  ctx.strokeStyle = '#30363d';
+  ctx.lineWidth = 0.5;
+  ctx.font = '11px Inter, sans-serif';
+  ctx.fillStyle = '#8b949e';
+  const gridLines = 5;
+  for (let i = 0; i <= gridLines; i++) {
+    const y = padT + (chartH / gridLines) * i;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    const val = Math.round(maxVal - (maxVal / gridLines) * i);
+    ctx.textAlign = 'right';
+    ctx.fillText(val, padL - 8, y + 4);
+  }
+
+  // Bars
+  labels.forEach((label, i) => {
+    const x = padL + gap + i * (barW + gap);
+    const barH = (values[i] / maxVal) * chartH;
+    const y = padT + chartH - barH;
+
+    // Bar gradient
+    const grad = ctx.createLinearGradient(x, y, x, padT + chartH);
+    grad.addColorStop(0, resolvedColor || '#f85149');
+    grad.addColorStop(1, (resolvedColor || '#f85149') + '44');
+    ctx.fillStyle = grad;
+
+    // Rounded top
+    const r = Math.min(4, barW / 2);
+    ctx.beginPath();
+    ctx.moveTo(x, padT + chartH);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.arcTo(x + barW, y, x + barW, y + r, r);
+    ctx.lineTo(x + barW, padT + chartH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Value on top
+    if (values[i] > 0) {
+      ctx.fillStyle = '#e6edf3';
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(values[i], x + barW / 2, y - 6);
+    }
+
+    // Label
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '10px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.save();
+    ctx.translate(x + barW / 2, padT + chartH + 10);
+    if (labels.length > 8) ctx.rotate(-Math.PI / 4);
+    ctx.fillText(label.length > 10 ? label.slice(0, 9) + '…' : label, 0, 0);
+    ctx.restore();
+  });
+}
+
+// ---- NLQ ----
+function fillQuery(el) {
+  document.getElementById('nlqInput').value = el.textContent;
+}
+
+async function submitQuery() {
+  const input = document.getElementById('nlqInput');
+  const q = input.value.trim();
+  if (!q) return;
+  const btn = document.getElementById('nlqSubmitBtn');
+  btn.disabled = true;
+  const resultDiv = document.getElementById('nlqResult');
+  resultDiv.style.display = 'block';
+  resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div>Processing query...</div>';
+
+  const data = await apiFetch('/api/query', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({question: q}),
+  });
+
+  btn.disabled = false;
+  if (!data) {
+    resultDiv.innerHTML = '<div class="empty-state">Failed to get response. Check server connection.</div>';
+    return;
+  }
+  if (data.error) {
+    resultDiv.innerHTML = `<div class="nlq-summary" style="border-left-color:var(--danger)">Error: ${escapeHTML(data.error)}</div>`;
+    return;
+  }
+
+  let html = '';
+  // Summary
+  if (data.summary || data.answer) {
+    html += `<div class="nlq-summary">${escapeHTML(data.summary || data.answer)}</div>`;
+  }
+  // SQL if present
+  if (data.sql) {
+    html += `<div style="margin:8px 0;font-size:.75rem;color:var(--text-muted);font-family:var(--font-mono);background:var(--bg-primary);padding:8px 12px;border-radius:6px;overflow-x:auto">${escapeHTML(data.sql)}</div>`;
+  }
+  // Table results
+  const rows = data.results || data.rows || data.data;
+  if (rows && Array.isArray(rows) && rows.length) {
+    const cols = Object.keys(rows[0]);
+    html += '<div class="table-wrapper" style="margin-top:12px"><table><thead><tr>';
+    cols.forEach(c => html += `<th>${escapeHTML(c)}</th>`);
+    html += '</tr></thead><tbody>';
+    rows.forEach(row => {
+      html += '<tr>';
+      cols.forEach(c => html += `<td>${escapeHTML(row[c] ?? '—')}</td>`);
+      html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+  } else if (!data.summary && !data.answer) {
+    html += '<div class="empty-state">No tabular results returned.</div>';
+  }
+  resultDiv.innerHTML = html;
+}
+
+// Enter key to submit NLQ
+document.getElementById('nlqInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitQuery(); }
+});
+
+// ---- Sound Toggle ----
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundToggle').classList.toggle('active', soundEnabled);
+  document.getElementById('soundIcon').textContent = soundEnabled ? 'volume_up' : 'volume_off';
+  document.getElementById('soundIcon').style.color = soundEnabled ? 'var(--accent)' : 'var(--text-muted)';
+}
+
+// ---- SSE Real-time Alerts ----
+function connectSSE() {
+  if (sseSource) sseSource.close();
+  sseSource = new EventSource('/api/live_feed');
+  sseSource.onmessage = function(event) {
+    try {
+      const alert = JSON.parse(event.data);
+      addTickerItem(alert);
+      unreadAlerts++;
+      const badge = document.getElementById('alertBadge');
+      badge.style.display = 'inline';
+      badge.textContent = unreadAlerts;
+    } catch {}
+  };
+  sseSource.addEventListener('connected', function() {
+    console.log('SSE connected');
+  });
+  sseSource.onerror = function() {
+    console.warn('SSE disconnected, reconnecting in 5s...');
+    setTimeout(connectSSE, 5000);
+  };
+}
+
+function addTickerItem(alert) {
+  const container = document.getElementById('tickerItems');
+  // Remove empty state
+  const empty = container.querySelector('.empty-state');
+  if (empty) empty.remove();
+
+  const item = document.createElement('div');
+  item.className = 'ticker-item';
+  const now = new Date();
+  item.innerHTML = `
+    <span class="ticker-time">${now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span>
+    <span class="ticker-type">${escapeHTML(alert.type || alert.alert_type || 'ALERT')}</span>
+    <span>${escapeHTML(alert.description || alert.message || 'New alert detected')} — ${escapeHTML(alert.camera_name ?? alert.camera_id ?? '')}</span>
+  `;
+  container.prepend(item);
+
+  // Keep max 20 ticker items
+  while (container.children.length > 20) container.removeChild(container.lastChild);
+}
+
+// ---- Auto-refresh ----
+setInterval(() => {
+  const activeSection = document.querySelector('.sidebar-item.active');
+  if (!activeSection) return;
+  const sec = activeSection.dataset.section;
+  if (sec === 'detections') fetchDetections();
+  else if (sec === 'alerts') fetchAlerts();
+  else if (sec === 'liveview') { /* cameras are mostly static */ }
+}, 5000);
+
+// ---- Initial Load ----
+connectSSE();
+fetchDetections();
+
+// Clear alert badge when viewing alerts tab
+document.querySelector('[data-section="alerts"]').addEventListener('click', () => {
+  unreadAlerts = 0;
+  document.getElementById('alertBadge').style.display = 'none';
+});
+
+// Handle window resize for charts
+window.addEventListener('resize', () => {
+  const activeSection = document.querySelector('.sidebar-item.active');
+  if (activeSection && activeSection.dataset.section === 'analytics') fetchAnalytics();
+});
+</script>
+</body>
+</html>
